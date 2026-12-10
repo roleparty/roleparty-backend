@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:18
+    ports:
+      - "5438:5432"
+    environment:
+      POSTGRES_USER: roleparty
+      POSTGRES_PASSWORD: roleparty
+      POSTGRES_DB: roleparty
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $$POSTGRES_DB -U $$POSTGRES_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  postgres_data:

@@ -1,0 +1,15 @@
+[package]
+name = "roleparty-backend"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+roleparty-contract-web = { git = "https://github.com/roleparty/roleparty-contract-web", tag = "v0.1.0" }
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "signal"] }
+tonic = "0.14.9"
+tonic-health = "0.14.9"
+axum = { version = "0.8.9", features = ["http2"] }
+sqlx = { version = "0.9.0", features = ["runtime-tokio", "postgres"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
