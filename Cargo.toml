@@ -22,6 +22,8 @@ structured-email-address = { version = "=0.0.22", default-features = false, feat
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "std"] }
 base64 = "0.23.1"
 uuid = { version = "1.29.3", features = ["v7"] }
+prost-types = "0.14.6"
+tower-http = { version = "0.7.1", features = ["catch-panic"] }
 
 [dev-dependencies]
 testcontainers-modules = { version = "0.15.0", features = ["postgres"] }

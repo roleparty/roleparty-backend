@@ -8,6 +8,6 @@ pub struct LogSignInCodeSender;
 #[async_trait]
 impl SignInCodeSender for LogSignInCodeSender {
     async fn send(&self, email_address: &EmailAddress, code: &str) {
-        tracing::info!(%email_address, code, "Sign-in code");
+        tracing::info!(%email_address, %code, "Sign-in code");
     }
 }

@@ -2157,6 +2157,7 @@ dependencies = [
  "chrono",
  "hmac",
  "p256",
+ "prost-types",
  "rand 0.10.5",
  "roleparty-contract-web",
  "sha2",
@@ -2166,6 +2167,7 @@ dependencies = [
  "tokio",
  "tonic",
  "tonic-health",
+ "tower-http",
  "tracing",
  "tracing-subscriber",
  "uuid",
@@ -3126,6 +3128,25 @@ dependencies = [
  "sync_wrapper",
  "tokio",
  "tokio-util",
+ "tower-layer",
+ "tower-service",
+ "tracing",
+]
+
+[[package]]
+name = "tower-http"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "08a05a66a4fdd61cbbe0a1d755ffe0ca6aba159dd4820936a0ff8a8278245b9c"
+dependencies = [
+ "bitflags",
+ "bytes",
+ "futures-util",
+ "http",
+ "http-body",
+ "http-body-util",
+ "percent-encoding",
+ "pin-project-lite",
  "tower-layer",
  "tower-service",
  "tracing",
