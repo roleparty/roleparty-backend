@@ -2175,12 +2175,15 @@ dependencies = [
 
 [[package]]
 name = "roleparty-contract-web"
-version = "0.1.0"
-source = "git+https://github.com/roleparty/roleparty-contract-web?tag=v0.1.0#dfbc37fa1727b7f6a6487944ce8084faa1d46454"
+version = "0.2.0"
+source = "git+https://github.com/roleparty/roleparty-contract-web?tag=v0.2.0#ff6b4022115dc742390048282056601e37847fe2"
 dependencies = [
+ "base64 0.23.1",
+ "p256",
  "prost",
  "prost-types",
  "protoc-bin-vendored",
+ "rand 0.10.5",
  "tonic",
  "tonic-prost",
  "tonic-prost-build",

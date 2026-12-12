@@ -1,3 +1,7 @@
+mod authenticated_request;
+pub use authenticated_request::*;
+mod authentication_error;
+pub use authentication_error::*;
 mod device_public_key;
 pub use device_public_key::*;
 mod new_session;
@@ -8,3 +12,5 @@ mod session;
 pub use session::*;
 mod sign_in_code;
 pub use sign_in_code::*;
+mod signed_request;
+pub use signed_request::*;

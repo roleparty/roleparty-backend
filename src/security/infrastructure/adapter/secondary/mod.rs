@@ -1,5 +1,9 @@
+mod in_memory_nonce_store;
+pub use in_memory_nonce_store::*;
 mod log_sign_in_code_sender;
 pub use log_sign_in_code_sender::*;
+mod p256_signature_verifier;
+pub use p256_signature_verifier::*;
 mod postgres_account_registry;
 pub use postgres_account_registry::*;
 mod postgres_session_store;

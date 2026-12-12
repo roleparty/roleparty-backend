@@ -19,14 +19,33 @@ use tonic::Request;
 use tonic::Response;
 use tonic::Status;
 
+use crate::security::domain::SecurityModule;
 use crate::security::domain::model::SecurityError;
+use crate::security::domain::port::primary::AuthenticateRequest;
 use crate::security::domain::port::primary::RequestSignInCode;
 use crate::security::domain::port::primary::SignIn;
+use crate::security::domain::port::primary::SignOut;
+use crate::security::infrastructure::adapter::primary::authenticate;
 
 pub struct GrpcSecurityService {
     pub request_sign_in_code: Arc<dyn RequestSignInCode>,
     pub sign_in: Arc<dyn SignIn>,
+    pub authenticate_request: Arc<dyn AuthenticateRequest>,
+    pub sign_out: Arc<dyn SignOut>,
 }
+
+impl GrpcSecurityService {
+    pub fn new(module: &SecurityModule) -> Self {
+        Self {
+            request_sign_in_code: module.request_sign_in_code.clone(),
+            sign_in: module.sign_in.clone(),
+            authenticate_request: module.authenticate_request.clone(),
+            sign_out: module.sign_out.clone(),
+        }
+    }
+}
+
+const SIGN_OUT: &str = "/roleparty.security.v1.SecurityService/SignOut";
 
 #[async_trait]
 impl SecurityService for GrpcSecurityService {
@@ -53,8 +72,11 @@ impl SecurityService for GrpcSecurityService {
         Ok(Response::new(SignInResponse { outcome: Some(outcome) }))
     }
 
-    async fn sign_out(&self, _request: Request<SignOutRequest>) -> Result<Response<SignOutResponse>, Status> {
-        Err(Status::unimplemented("signing out is not available yet"))
+    async fn sign_out(&self, request: Request<SignOutRequest>) -> Result<Response<SignOutResponse>, Status> {
+        let authenticated = authenticate(&self.authenticate_request, &request, SIGN_OUT).await?;
+        self.sign_out.invoke(&authenticated).await;
+
+        Ok(Response::new(SignOutResponse {}))
     }
 }
 
@@ -79,12 +101,15 @@ mod tests {
     use super::*;
     use crate::security::domain::port::secondary::Clock;
     use crate::security::domain::service::SESSION_INACTIVITY_LIMIT;
+    use roleparty_contract_web::signing::RequestSignature;
+    use roleparty_contract_web::signing::SERVER_TIME;
+
     use crate::security::test::SecurityFixture;
 
     const GIMLI: &str = "gimli@roleparty.app";
 
     fn service(fixture: &SecurityFixture) -> GrpcSecurityService {
-        GrpcSecurityService { request_sign_in_code: fixture.module.request_sign_in_code.clone(), sign_in: fixture.module.sign_in.clone() }
+        GrpcSecurityService::new(&fixture.module)
     }
 
     fn sign_in_request(code: &str) -> Request<SignInRequest> {
@@ -142,5 +167,58 @@ mod tests {
         let outcome = service.sign_in(sign_in_request("ABCDEFGH")).await.unwrap().into_inner().outcome;
 
         assert_eq!(outcome, Some(sign_in_response::Outcome::Error(security::SecurityError::InvalidCode as i32)));
+    }
+
+    fn sign_out_request(fixture: &SecurityFixture, session_id: &str) -> Request<SignOutRequest> {
+        let signed = fixture.signed_request(session_id);
+        let mut request = Request::new(SignOutRequest {});
+        RequestSignature {
+            session: signed.session_id,
+            timestamp: signed.timestamp.timestamp_millis(),
+            nonce: signed.nonce,
+            signature: signed.signature,
+        }
+        .write(request.metadata_mut());
+        request
+    }
+
+    #[test]
+    fn signs_out_on_the_contract_method() {
+        assert_eq!(SIGN_OUT, format!("/{}/SignOut", security::security_service_server::SERVICE_NAME));
+    }
+
+    #[tokio::test]
+    async fn signs_out() {
+        let fixture = SecurityFixture::new();
+        let session_id = fixture.signed_in_session().await;
+
+        service(&fixture).sign_out(sign_out_request(&fixture, &session_id)).await.unwrap();
+
+        assert!(fixture.session_store.sessions().is_empty());
+    }
+
+    #[tokio::test]
+    async fn refuses_an_unsigned_sign_out() {
+        let fixture = SecurityFixture::new();
+        fixture.signed_in_session().await;
+
+        let status = service(&fixture).sign_out(Request::new(SignOutRequest {})).await.unwrap_err();
+
+        assert_eq!(status.code(), tonic::Code::Unauthenticated);
+        assert_eq!(fixture.session_store.sessions().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn sends_the_server_time_when_the_clock_is_skewed() {
+        let fixture = SecurityFixture::new();
+        let session_id = fixture.signed_in_session().await;
+        let request = sign_out_request(&fixture, &session_id);
+        fixture.clock.advance(chrono::TimeDelta::minutes(5));
+
+        let status = service(&fixture).sign_out(request).await.unwrap_err();
+
+        assert_eq!(status.code(), tonic::Code::Unauthenticated);
+        let server_time = status.metadata().get(SERVER_TIME).unwrap().to_str().unwrap();
+        assert_eq!(server_time, fixture.clock.now().timestamp_millis().to_string());
     }
 }

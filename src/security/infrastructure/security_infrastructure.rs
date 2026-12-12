@@ -6,7 +6,9 @@ use sqlx::PgPool;
 use crate::security::domain::SecurityModule;
 use crate::security::domain::SecurityPorts;
 use crate::security::infrastructure::adapter::primary::GrpcSecurityService;
+use crate::security::infrastructure::adapter::secondary::InMemoryNonceStore;
 use crate::security::infrastructure::adapter::secondary::LogSignInCodeSender;
+use crate::security::infrastructure::adapter::secondary::P256SignatureVerifier;
 use crate::security::infrastructure::adapter::secondary::PostgresAccountRegistry;
 use crate::security::infrastructure::adapter::secondary::PostgresSessionStore;
 use crate::security::infrastructure::adapter::secondary::PostgresSignInCodeStore;
@@ -20,6 +22,8 @@ pub fn load_security_module(pool: PgPool, code_key: [u8; 32]) -> SecurityModule 
         sign_in_code_sender: Arc::new(LogSignInCodeSender),
         session_store: Arc::new(PostgresSessionStore { pool: pool.clone() }),
         account_registry: Arc::new(PostgresAccountRegistry { pool }),
+        nonce_store: Arc::new(InMemoryNonceStore::default()),
+        signature_verifier: Arc::new(P256SignatureVerifier),
         clock: Arc::new(SystemClock),
     };
 
@@ -27,5 +31,5 @@ pub fn load_security_module(pool: PgPool, code_key: [u8; 32]) -> SecurityModule 
 }
 
 pub fn serve_security_module(module: &SecurityModule) -> SecurityServer {
-    SecurityServiceServer::new(GrpcSecurityService { request_sign_in_code: module.request_sign_in_code.clone(), sign_in: module.sign_in.clone() })
+    SecurityServiceServer::new(GrpcSecurityService::new(module))
 }
