@@ -10,7 +10,7 @@ tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "signal"]
 tonic = "0.14.9"
 tonic-health = "0.14.9"
 axum = { version = "0.8.9", features = ["http2"] }
-sqlx = { version = "0.9.0", features = ["runtime-tokio", "postgres"] }
+sqlx = { version = "0.9.0", features = ["runtime-tokio", "postgres", "uuid", "chrono"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 async-trait = "0.1.85"
@@ -22,3 +22,6 @@ structured-email-address = { version = "=0.0.22", default-features = false, feat
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "std"] }
 base64 = "0.23.1"
 uuid = { version = "1.29.3", features = ["v7"] }
+
+[dev-dependencies]
+testcontainers-modules = { version = "0.15.0", features = ["postgres"] }
