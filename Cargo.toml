@@ -13,3 +13,9 @@ axum = { version = "0.8.9", features = ["http2"] }
 sqlx = { version = "0.9.0", features = ["runtime-tokio", "postgres"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+async-trait = "0.1.85"
+chrono = "0.4.45"
+rand = "0.10.5"
+sha2 = "0.11.3"
+hmac = "0.13.0"
+structured-email-address = { version = "=0.0.22", default-features = false, features = ["std"] }

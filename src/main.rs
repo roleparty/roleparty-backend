@@ -1,4 +1,8 @@
 mod configuration;
+#[allow(dead_code)]
+mod core;
+#[allow(dead_code, unused_imports)]
+mod security;
 
 use std::error::Error;
 use std::time::Duration;
