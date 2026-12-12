@@ -1,11 +1,6 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use hmac::Hmac;
-use hmac::KeyInit;
-use hmac::Mac;
-use rand::seq::IndexedRandom;
-use sha2::Sha256;
 
 use crate::core::model::EmailAddress;
 use crate::security::domain::model::SecurityError;
@@ -14,13 +9,11 @@ use crate::security::domain::port::primary::RequestSignInCode;
 use crate::security::domain::port::secondary::Clock;
 use crate::security::domain::port::secondary::SignInCodeSender;
 use crate::security::domain::port::secondary::SignInCodeStore;
-use crate::security::domain::service::CODE_ALPHABET;
 use crate::security::domain::service::CODE_DURATION;
-use crate::security::domain::service::CODE_LENGTH;
 use crate::security::domain::service::CODE_SENDING_WINDOW;
 use crate::security::domain::service::MAX_CODES_PER_WINDOW;
-
-type HmacSha256 = Hmac<Sha256>;
+use crate::security::domain::service::generate_code;
+use crate::security::domain::service::hash_code;
 
 pub struct RequestSignInCodeService {
     pub store: Arc<dyn SignInCodeStore>,
@@ -51,24 +44,13 @@ impl RequestSignInCode for RequestSignInCodeService {
     }
 }
 
-fn generate_code() -> String {
-    let mut rng = rand::rng();
-    (0..CODE_LENGTH).map(|_| *CODE_ALPHABET.choose(&mut rng).unwrap() as char).collect()
-}
-
-fn hash_code(key: &[u8; 32], email_address: &EmailAddress, code: &str) -> [u8; 32] {
-    let mut mac = HmacSha256::new_from_slice(key).expect("HMAC accepts keys of any length");
-    mac.update(email_address.as_str().as_bytes());
-    mac.update(&[0]);
-    mac.update(code.as_bytes());
-    mac.finalize().into_bytes().into()
-}
-
 #[cfg(test)]
 mod tests {
     use chrono::TimeDelta;
 
     use super::*;
+    use crate::security::domain::service::CODE_ALPHABET;
+    use crate::security::domain::service::CODE_LENGTH;
     use crate::security::test::CODE_KEY;
     use crate::security::test::SecurityFixture;
 
@@ -150,12 +132,5 @@ mod tests {
         let result = fixture.module.request_sign_in_code.invoke(GIMLI).await;
 
         assert_eq!(result, Ok(()));
-    }
-
-    #[test]
-    fn hashes_the_same_code_differently_for_two_addresses() {
-        let legolas = EmailAddress::parse("legolas@roleparty.app").unwrap();
-
-        assert_ne!(hash_code(&CODE_KEY, &gimli(), "ABCD2345"), hash_code(&CODE_KEY, &legolas, "ABCD2345"));
     }
 }

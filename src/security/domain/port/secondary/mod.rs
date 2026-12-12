@@ -1,5 +1,9 @@
+mod account_registry;
+pub use account_registry::*;
 mod clock;
 pub use clock::*;
+mod session_store;
+pub use session_store::*;
 mod sign_in_code_sender;
 pub use sign_in_code_sender::*;
 mod sign_in_code_store;

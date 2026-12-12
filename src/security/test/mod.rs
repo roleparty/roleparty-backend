@@ -1,5 +1,9 @@
 mod fixed_clock;
 pub use fixed_clock::*;
+mod in_memory_account_registry;
+pub use in_memory_account_registry::*;
+mod in_memory_session_store;
+pub use in_memory_session_store::*;
 mod in_memory_sign_in_code_sender;
 pub use in_memory_sign_in_code_sender::*;
 mod in_memory_sign_in_code_store;

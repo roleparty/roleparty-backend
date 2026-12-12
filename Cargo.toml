@@ -19,3 +19,6 @@ rand = "0.10.5"
 sha2 = "0.11.3"
 hmac = "0.13.0"
 structured-email-address = { version = "=0.0.22", default-features = false, features = ["std"] }
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "std"] }
+base64 = "0.23.1"
+uuid = { version = "1.29.3", features = ["v7"] }

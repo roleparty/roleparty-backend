@@ -1,18 +1,35 @@
 use std::sync::Arc;
 
 use crate::security::domain::port::primary::RequestSignInCode;
+use crate::security::domain::port::primary::SignIn;
+use crate::security::domain::port::secondary::AccountRegistry;
 use crate::security::domain::port::secondary::Clock;
+use crate::security::domain::port::secondary::SessionStore;
 use crate::security::domain::port::secondary::SignInCodeSender;
 use crate::security::domain::port::secondary::SignInCodeStore;
 use crate::security::domain::service::RequestSignInCodeService;
+use crate::security::domain::service::SignInService;
+
+pub struct SecurityPorts {
+    pub sign_in_code_store: Arc<dyn SignInCodeStore>,
+    pub sign_in_code_sender: Arc<dyn SignInCodeSender>,
+    pub session_store: Arc<dyn SessionStore>,
+    pub account_registry: Arc<dyn AccountRegistry>,
+    pub clock: Arc<dyn Clock>,
+}
 
 pub struct SecurityModule {
     pub request_sign_in_code: Arc<dyn RequestSignInCode>,
+    pub sign_in: Arc<dyn SignIn>,
 }
 
 impl SecurityModule {
-    pub fn new(store: Arc<dyn SignInCodeStore>, sender: Arc<dyn SignInCodeSender>, clock: Arc<dyn Clock>, code_key: [u8; 32]) -> Self {
-        let request_sign_in_code = RequestSignInCodeService { store, sender, clock, code_key };
-        Self { request_sign_in_code: Arc::new(request_sign_in_code) }
+    pub fn new(ports: SecurityPorts, code_key: [u8; 32]) -> Self {
+        let SecurityPorts { sign_in_code_store, sign_in_code_sender, session_store, account_registry, clock } = ports;
+        let request_sign_in_code =
+            RequestSignInCodeService { store: sign_in_code_store.clone(), sender: sign_in_code_sender, clock: clock.clone(), code_key };
+        let sign_in = SignInService { sign_in_code_store, session_store, account_registry, clock, code_key };
+
+        Self { request_sign_in_code: Arc::new(request_sign_in_code), sign_in: Arc::new(sign_in) }
     }
 }
